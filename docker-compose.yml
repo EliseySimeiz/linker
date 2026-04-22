@@ -1,0 +1,53 @@
+services:
+  nginx:
+    build:
+      context: ./docker/containers/nginx
+    env_file:
+      - .env
+    ports:
+      - ${NGINX_HTTP_PORT}:${NGINX_HTTP_PORT}
+    volumes:
+      - ./backend/basic:${PROJECT_FOLDER}
+    depends_on:
+      - php
+    networks:
+      - default-network
+
+  php:
+    container_name: 'php'
+    build:
+      context: ./docker/containers/php
+      args:
+        projectDir: ${PROJECT_FOLDER}
+        vendorsFolder: ${VENDORS_FOLDER}
+    env_file:
+      - .env
+    volumes:
+      - ./backend/basic:${PROJECT_FOLDER}
+    networks:
+      - default-network
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8.0
+    env_file:
+      - .env
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DBNAME}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./docker/data/mysql:/var/lib/mysql
+    #expose:
+    #  - ${MYSQL_PORT}
+    ports:
+      - ${MYSQL_PORT}:3306
+    networks:
+      - default-network
+
+networks:
+  default-network:
+    driver: bridge      
