@@ -20,13 +20,12 @@ class SiteController extends Controller
         $this->response->format = Response::FORMAT_RAW;
 
         if ($this->request->isPost && $this->request->isAjax) {
-
             /**
              * Оркестр надо выносить отдельно, но в данном случае нет необходимости
              */
 
-            if (!$url = $this->request->post('url')) {
-                return '';
+            if (!($url = $this->request->post("url"))) {
+                return "";
             }
 
             $url = trim($url);
@@ -46,7 +45,7 @@ class SiteController extends Controller
             $newUrlWithDomain = $shortService->render($newShort);
 
             //с репозиториями не будем заморачиваться
-            $new = new ShortUrl;
+            $new = new ShortUrl();
             $new->original = $url;
             $new->short = $newShort;
             $new->save();
@@ -57,33 +56,27 @@ class SiteController extends Controller
                 ->render()
                 ->toHtml(false);
 
-            return $this->renderPartial('_ajax_part', [
-                'url' => $newUrlWithDomain,
-                'qr' => $qr
+            return $this->renderPartial("_ajax_part", [
+                "url" => $newUrlWithDomain,
+                "qr" => $qr,
             ]);
         }
 
-        return $this->render(
-            'index', [
-                'links' => ShortUrl::find()
-                    ->urlWithLogCount()
-                    ->queryAll()
-            ]
-        );
+        return $this->render("index", [
+            "links" => ShortUrl::find()->urlWithLogCount()->queryAll(),
+        ]);
     }
 
     public function actionRedirect(string $shortLink)
     {
-        $link = ShortUrl::find()
-            ->filterByShortLink($shortLink)
-            ->one();
+        $link = ShortUrl::find()->filterByShortLink($shortLink)->one();
 
         if (!$link) {
             throw new NotFoundHttpException();
         }
 
         Log::create($link->id, $this->request->getUserIP());
-        
+
         $this->redirect($link->original);
     }
 }
